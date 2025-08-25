@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Ruleta Survey123</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f4f4f9;
+    }
+    canvas {
+      margin-top: 20px;
+    }
+    button {
+      margin-top: 20px;
+      padding: 12px 24px;
+      font-size: 18px;
+      border: none;
+      background: #0078d7;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #005fa3;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎉 Ruleta del Sorteo (Survey123) 🎉</h1>
+  <canvas id="ruleta" width="500" height="500"></canvas>
+  <br>
+  <button onclick="girarRuleta()">🎯 Girar</button>
+  <h2 id="resultado"></h2>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+
+  <script>
+    const url = "https://services8.arcgis.com/E9ciGUUzgU1Hjh2N/arcgis/rest/services/survey123_9eb8d95b18ae45a6a9a162036731002c_form/FeatureServer/0/query";
+
+    let nombres = [];
+    let chart;
+
+    async function cargarDatos() {
+      try {
+        const queryUrl = url + "?where=1%3D1&outFields=nombre_completo&f=json";
+        const response = await fetch(queryUrl);
+        const data = await response.json();
+
+        nombres = data.features.map(f => f.attributes.nombre_completo);
+
+        if (nombres.length === 0) {
+          nombres = ["Sin datos"];
+        }
+
+        dibujarRuleta();
+      } catch (err) {
+        console.error("Error cargando datos:", err);
+        nombres = ["Error al cargar"];
+        dibujarRuleta();
+      }
+    }
+
+    function dibujarRuleta() {
+      const ctx = document.getElementById("ruleta").getContext("2d");
+
+      if (chart) chart.destroy();
+
+      chart = new Chart(ctx, {
+        type: "pie",
+        data: {
+          labels: nombres,
+          datasets: [{
+            data: Array(nombres.length).fill(1),
+            backgroundColor: nombres.map(() => `hsl(${Math.random() * 360}, 70%, 60%)`)
+          }]
+        },
+        options: {
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              color: "#fff",
+              formatter: (value, ctx) => ctx.chart.data.labels[ctx.dataIndex],
+              font: { size: 14 }
+            }
+          }
+        },
+        plugins: [ChartDataLabels]
+      });
+    }
+
+    function girarRuleta() {
+      if (!nombres.length) return;
+
+      const elegido = nombres[Math.floor(Math.random() * nombres.length)];
+      document.getElementById("resultado").textContent = "Ganador: " + elegido;
+    }
+
+    cargarDatos();
+  </script>
+</body>
+</html>
